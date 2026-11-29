@@ -130,6 +130,16 @@ clip [[0.0 0.0] - [900.0 400.0]]
   Rect(RectShape { rect: [[706.0 166.0] - [769.3 189.0]], corner_radius: CornerRadius { nw: 6, ne: 6, sw: 6, se: 6 }, fill: #1B_1B_1B_FF, stroke: Stroke { width: 1.0, color: #FF_00_00_FF }, stroke_kind: Inside, round_to_pixels: None, blur_width: 0.0, brush: None, angle: 0.0 })
 clip [[0.0 0.0] - [900.0 400.0]]
   Text "Not here" at [712.0 170.0] size [51.3 15.0] fallback #8C_8C_8C_FF override None opacity 1.0
+clip [[24.0 0.0] - [160.0 24.0]]
+  Noop
+clip [[24.0 0.0] - [160.0 24.0]]
+  Noop
+clip [[24.0 0.0] - [160.0 24.0]]
+  Noop
+clip [[24.0 0.0] - [160.0 24.0]]
+  Noop
+clip [[24.0 0.0] - [160.0 24.0]]
+  Noop
 clip [[0.0 0.0] - [900.0 400.0]]
   Rect(RectShape { rect: [[680.0 148.0] - [880.0 348.0]], corner_radius: CornerRadius { nw: 8, ne: 8, sw: 0, se: 0 }, fill: #00_00_00_43, stroke: Stroke { width: 0.0, color: #00_00_00_00 }, stroke_kind: Outside, round_to_pixels: None, blur_width: 8.0, brush: None, angle: 0.0 })
 clip [[0.0 0.0] - [900.0 400.0]]
@@ -146,13 +156,3 @@ clip [[0.0 0.0] - [900.0 400.0]]
   Text "Files" at [682.0 142.5] size [25.8 15.0] fallback #62_62_62_B3 override None opacity 1.0
 clip [[0.0 0.0] - [900.0 400.0]]
   Rect(RectShape { rect: [[674.0 138.0] - [874.0 338.0]], corner_radius: CornerRadius { nw: 8, ne: 8, sw: 0, se: 0 }, fill: #00_00_00_00, stroke: Stroke { width: 1.0, color: #2A_2A_2A_B3 }, stroke_kind: Inside, round_to_pixels: None, blur_width: 0.0, brush: None, angle: 0.0 })
-clip [[24.0 0.0] - [160.0 24.0]]
-  Noop
-clip [[24.0 0.0] - [160.0 24.0]]
-  Noop
-clip [[24.0 0.0] - [160.0 24.0]]
-  Noop
-clip [[24.0 0.0] - [160.0 24.0]]
-  Noop
-clip [[24.0 0.0] - [160.0 24.0]]
-  Noop
