@@ -1,5 +1,16 @@
 # egui_stack changelog
 
+## egui_stack 0.32.0 - 2026-11-29
+
+### Breaking changes
+
+- The `bus` feature moves to bus-contract 1 (from 0.5; no API change in the contract, 1.0 is 0.5 declared stable). `egui_stack::bus::bus_contract` re-exports the new version, so an application moves its own bus-contract to `"1"` and its capability crates to `"0.3"` together with egui_stack.
+
+### Added
+
+- Ctrl+Tab and Ctrl+Shift+Tab cycle the active tab of the tab group under the pointer, next and previous, wrapping around, as a click selects a tab: the innermost group cycles, in the docks and in the floats (over the main window or native), and a focused text edit keeps the keys. On by default; `DockArea::cycle_tabs_with_keyboard(false)` and `FloatsArea::cycle_tabs_with_keyboard(false)` turn it off. Taken from egui_tiles' `Behavior::cycle_tabs_with_keyboard` (https://github.com/rerun-io/egui_tiles).
+- `GridLayout::Auto` picks the number of columns whose cells come closest to 4:3 in the grid's rectangle, so three views in a wide strip make one row instead of two rows with a hole, and the count follows the grid as it is resized; before its first layout a grid keeps the square root rule. The heuristic is egui_tiles' `grid_auto_column_count` (https://github.com/rerun-io/egui_tiles).
+
 ## egui_stack 0.31.1 - 2026-11-21
 
 ### Fixed
