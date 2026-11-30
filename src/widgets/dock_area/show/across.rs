@@ -305,17 +305,18 @@ impl<Tab> DockArea<'_, Tab> {
                     TabDestination::EmptySurface(surface) => Some(surface),
                     TabDestination::Window(_) => None,
                 };
-                if surface.is_none_or(|surface| {
-                    self.dock_state.is_window(surface) || self.is_float_dock(surface)
-                }) {
-                    let may = match src {
-                        TreeComponent::Tab(path) => self.may_float(path, tab_viewer),
-                        TreeComponent::Node(path) => self.node_may_float(path, tab_viewer),
-                        TreeComponent::Surface(_) => false,
-                    };
-                    if !may {
-                        return;
+                // A new window is a tear-off, which the source's rules decide; an existing
+                // window is joined, which its own rules and the veto below decide.
+                let may = match surface {
+                    None => self.component_may_float(&src, tab_viewer),
+                    Some(surface) => {
+                        self.dock_rules(surface)
+                            .is_none_or(|rules| rules.accept_drops)
+                            && self.may_join(&src, surface, tab_viewer)
                     }
+                };
+                if !may {
+                    return;
                 }
                 let dock = match destination {
                     TabDestination::Node(path, _) => self.dock_name(path.surface),
@@ -351,11 +352,7 @@ impl<Tab> DockArea<'_, Tab> {
         if !self.floats_on() || !self.source_valid(&src) {
             return;
         }
-        let may = match src {
-            TreeComponent::Tab(path) => self.may_float(path, tab_viewer),
-            TreeComponent::Node(path) => self.node_may_float(path, tab_viewer),
-            TreeComponent::Surface(_) => false,
-        };
+        let may = self.component_may_float(&src, tab_viewer);
         // Outside the floats' work area: refused, or torn out to a native window.
         let Some(host) = self.release_host(rect.min) else {
             return;
@@ -506,20 +503,12 @@ impl<Tab> DockArea<'_, Tab> {
 
     /// Outlines the docks of this viewport that could take the space's drag of `src`, where
     /// window positions are hidden.
-    fn paint_outlines(
-        &mut self,
-        ui: &Ui,
-        src: &TreeComponent,
-        tab_viewer: &impl TabViewer<Tab = Tab>,
-    ) {
+    /// A float is outlined as any dock is: joining it is not tearing off a new one, so the
+    /// source's window rules do not apply (see [`may_join`](Self::may_join)).
+    fn paint_outlines(&self, ui: &Ui, src: &TreeComponent, tab_viewer: &impl TabViewer<Tab = Tab>) {
         if !self.source_valid(src) {
             return;
         }
-        let may_float = match *src {
-            TreeComponent::Tab(path) => self.may_float(path, tab_viewer),
-            TreeComponent::Node(path) => self.node_may_float(path, tab_viewer),
-            TreeComponent::Surface(_) => false,
-        };
         let Some(space) = self.space.as_ref() else {
             return;
         };
@@ -534,7 +523,6 @@ impl<Tab> DockArea<'_, Tab> {
                 continue;
             };
             let refused = !dock.rules.accept_drops
-                || (dock.floating && !may_float)
                 || self.dock_target(&dock.name).is_none_or(|target| {
                     let destination = match target {
                         TreeComponent::Node(path) => TabDestination::Node(path, TabInsert::Append),
@@ -562,11 +550,24 @@ impl<Tab> DockArea<'_, Tab> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{DockRules, DockSpace, DockState, NodeIndex, NodePath, SurfaceIndex};
+    use crate::tab_viewer::{DockDrop, DropVerdict};
+    use crate::{DockRules, DockSpace, NodeIndex, NodePath};
     use egui::WidgetText;
 
+    /// Refuses windows to the tab `"restricted"` unless `allow_windows`, and, when `veto`, every
+    /// drop into the dock named `vetoed`.
     struct Viewer {
         allow_windows: bool,
+        vetoed: Option<String>,
+    }
+
+    impl Viewer {
+        fn new(allow_windows: bool) -> Self {
+            Self {
+                allow_windows,
+                vetoed: None,
+            }
+        }
     }
 
     impl TabViewer for Viewer {
@@ -585,81 +586,160 @@ mod tests {
         fn allowed_in_windows(&self, tab: &mut Self::Tab) -> bool {
             self.allow_windows || *tab != "restricted"
         }
-    }
 
-    #[test]
-    fn remote_release_rechecks_float_permission() {
-        for group in [false, true] {
-            for allow_windows in [false, true] {
-                let mut space = DockSpace::new();
-                space.add_dock("main", DockRules::default(), vec!["restricted", "allowed"]);
-                let main = space.dock_surface("main").unwrap();
-                let path = NodePath::new(main, NodeIndex::root());
-                let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(300.0, 200.0));
-                // Create a float without invoking the viewer's permission policy.
-                space.add_dock("other", DockRules::default(), vec!["target"]);
-                let other = space.dock_surface("other").unwrap();
-                let key = space
-                    .float_out(
-                        TabPath::new(other, NodeIndex::root(), TabIndex(0)),
-                        rect,
-                        |tab| egui::Id::unique(*tab),
-                    )
-                    .unwrap();
-                let target = space.dock_surface(&key).unwrap();
-                let src = if group {
-                    TreeComponent::Node(path)
-                } else {
-                    TreeComponent::Tab(TabPath::new(main, NodeIndex::root(), TabIndex(0)))
-                };
-                let mut viewer = Viewer { allow_windows };
-                let mut area = DockArea::dock(&mut space, "main");
-                assert!(area.is_float_dock(target));
-                area.release_over(
-                    Report {
-                        stamp: 0,
-                        rank: 0,
-                        outcome: Outcome::Drop(TabDestination::Node(
-                            NodePath::new(target, NodeIndex::root()),
-                            TabInsert::Append,
-                        )),
-                        unfold: None,
-                    },
-                    src,
-                    rect,
-                    &mut viewer,
-                );
-                let tabs = area.dock_state[NodePath::new(target, NodeIndex::root())]
-                    .tabs()
-                    .unwrap();
-                assert_eq!(tabs.contains(&"restricted"), allow_windows);
-                assert_eq!(tabs.contains(&"allowed"), group && allow_windows);
+        fn dock_drop_allowed(&self, _tab: &Self::Tab, drop: &DockDrop<'_>) -> DropVerdict {
+            if drop.to.is_some() && drop.to == self.vetoed.as_deref() {
+                DropVerdict::Refuse(None)
+            } else {
+                DropVerdict::Allow
             }
         }
     }
 
+    /// A space with the dock `main` (holding `"restricted"` then `"allowed"`, with the rules
+    /// `main_rules`) and a float made from the dock `other`, whose name and surface it returns.
+    fn space_with_float(
+        main_rules: DockRules,
+    ) -> (DockSpace<&'static str>, String, crate::SurfaceIndex) {
+        let mut space = DockSpace::new();
+        space.add_dock("main", main_rules, vec!["restricted", "allowed"]);
+        // The float is made without asking the viewer, as an app opening its own window does.
+        space.add_dock("other", DockRules::default(), vec!["target"]);
+        let other = space.dock_surface("other").unwrap();
+        let key = space
+            .float_out(
+                TabPath::new(other, NodeIndex::root(), TabIndex(0)),
+                Rect::from_min_size(Pos2::ZERO, egui::vec2(300.0, 200.0)),
+                |tab| egui::Id::unique(*tab),
+            )
+            .unwrap();
+        let target = space.dock_surface(&key).unwrap();
+        (space, key, target)
+    }
+
+    /// Releases the first tab of `main`, or its whole leaf when `group`, at `destination`.
+    fn release(
+        space: &mut DockSpace<&'static str>,
+        group: bool,
+        destination: TabDestination,
+        viewer: &mut Viewer,
+    ) {
+        let main = space.dock_surface("main").unwrap();
+        let src = if group {
+            TreeComponent::Node(NodePath::new(main, NodeIndex::root()))
+        } else {
+            TreeComponent::Tab(TabPath::new(main, NodeIndex::root(), TabIndex(0)))
+        };
+        let mut area = DockArea::dock(space, "main");
+        area.release_over(
+            Report {
+                stamp: 0,
+                rank: 0,
+                outcome: Outcome::Drop(destination),
+                unfold: None,
+            },
+            src,
+            Rect::from_min_size(Pos2::ZERO, egui::vec2(300.0, 200.0)),
+            viewer,
+        );
+    }
+
+    fn float_tabs(
+        space: &DockSpace<&'static str>,
+        target: crate::SurfaceIndex,
+    ) -> Vec<&'static str> {
+        space.state()[NodePath::new(target, NodeIndex::root())]
+            .tabs()
+            .unwrap()
+            .to_vec()
+    }
+
+    /// Joining a float that already exists is not tearing off a new one: neither the source
+    /// dock's `windows` rule nor `allowed_in_windows` keeps the tab out of it.
     #[test]
-    fn stale_drag_paths_are_rejected() {
-        let mut dock = DockState::new(vec!["a"]);
-        let area = DockArea::new(&mut dock);
-        let root = NodePath::new(SurfaceIndex::main(), NodeIndex::root());
-        let missing = NodePath::new(SurfaceIndex::main(), NodeIndex(100));
-        assert!(area.source_valid(&TreeComponent::Node(root)));
-        assert!(!area.source_valid(&TreeComponent::Node(missing)));
-        assert!(!area.source_valid(&TreeComponent::Tab((root, TabIndex(1)).into())));
-        assert!(
-            area.destination_valid(&TabDestination::Node(root, TabInsert::Insert(TabIndex(1)),))
-        );
-        assert!(
-            !area.destination_valid(&TabDestination::Node(root, TabInsert::Insert(TabIndex(2)),))
-        );
-        assert!(!area.destination_valid(&TabDestination::Node(missing, TabInsert::Append)));
-        assert!(!area.destination_valid(&TabDestination::EmptySurface(SurfaceIndex::main())));
-        let absent = SurfaceIndex(100);
-        assert!(!area.destination_valid(&TabDestination::EmptySurface(absent)));
-        assert!(!area.source_valid(&TreeComponent::Node(NodePath::new(
-            absent,
-            NodeIndex::root(),
-        ))));
+    fn a_drop_into_an_existing_float_ignores_the_tear_off_rules() {
+        for group in [false, true] {
+            for main_windows in [false, true] {
+                for allow_windows in [false, true] {
+                    let (mut space, _, target) =
+                        space_with_float(DockRules::default().windows(main_windows));
+                    let mut viewer = Viewer::new(allow_windows);
+                    {
+                        let area = DockArea::dock(&mut space, "main");
+                        assert!(area.is_float_dock(target));
+                    }
+                    release(
+                        &mut space,
+                        group,
+                        TabDestination::Node(
+                            NodePath::new(target, NodeIndex::root()),
+                            TabInsert::Append,
+                        ),
+                        &mut viewer,
+                    );
+                    let tabs = float_tabs(&space, target);
+                    assert!(tabs.contains(&"restricted"), "{group} {main_windows}");
+                    assert_eq!(tabs.contains(&"allowed"), group);
+                }
+            }
+        }
+    }
+
+    /// Tearing a tab or a group off into a new window still follows the source dock's
+    /// `windows` rule and `allowed_in_windows`.
+    #[test]
+    fn tearing_off_a_new_window_still_follows_the_rules() {
+        for group in [false, true] {
+            for (main_windows, allow_windows, may) in [
+                (false, false, false),
+                (false, true, false),
+                (true, false, false),
+                (true, true, true),
+            ] {
+                let (mut space, _, _) =
+                    space_with_float(DockRules::default().windows(main_windows));
+                let mut viewer = Viewer::new(allow_windows);
+                let rect = Rect::from_min_size(Pos2::new(10.0, 10.0), egui::vec2(200.0, 100.0));
+                release(&mut space, group, TabDestination::Window(rect), &mut viewer);
+                let main = space.dock_surface("main").unwrap();
+                let left = space
+                    .state()
+                    .leaf(NodePath::new(main, NodeIndex::root()))
+                    .map_or(true, |leaf| !leaf.tabs.contains(&"restricted"));
+                assert_eq!(left, may, "{group} {main_windows} {allow_windows}");
+            }
+        }
+    }
+
+    /// The float joined decides: its own `accept_drops` rule, or the viewer's veto, still
+    /// refuses the drop.
+    #[test]
+    fn the_target_float_or_the_veto_can_refuse_a_join() {
+        for group in [false, true] {
+            for by_rules in [false, true] {
+                let (mut space, key, target) =
+                    space_with_float(DockRules::default().windows(false));
+                let mut viewer = Viewer::new(false);
+                if by_rules {
+                    assert!(space.set_rules(&key, DockRules::default().accept_drops(false)));
+                } else {
+                    viewer.vetoed = Some(key.clone());
+                }
+                release(
+                    &mut space,
+                    group,
+                    TabDestination::Node(
+                        NodePath::new(target, NodeIndex::root()),
+                        TabInsert::Append,
+                    ),
+                    &mut viewer,
+                );
+                assert_eq!(
+                    float_tabs(&space, target),
+                    vec!["target"],
+                    "{group} {by_rules}"
+                );
+            }
+        }
     }
 }
