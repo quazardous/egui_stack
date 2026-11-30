@@ -613,6 +613,36 @@ impl<Tab> DockArea<'_, Tab> {
         dock_allows && tab_viewer.allowed_in_windows(&mut leaf.tabs[path.tab.0])
     }
 
+    /// Whether `src`, a tab or a whole leaf, may become a new floating window (a tear-off).
+    pub(super) fn component_may_float(
+        &mut self,
+        src: &TreeComponent,
+        tab_viewer: &impl TabViewer<Tab = Tab>,
+    ) -> bool {
+        match *src {
+            TreeComponent::Tab(path) => self.may_float(path, tab_viewer),
+            TreeComponent::Node(path) => self.node_may_float(path, tab_viewer),
+            TreeComponent::Surface(_) => false,
+        }
+    }
+
+    /// Whether `src`, a tab or a whole leaf, may join the window or float that already shows
+    /// `surface`. Joining an existing window is not tearing off a new one: a float of the space
+    /// is a dock like any other, which its own [`DockRules::accept_drops`] and the viewer's veto
+    /// ([`TabViewer::dock_drop_allowed`], the bus's `stack.dock.drop` with `to_float`) decide,
+    /// not the source dock's [`DockRules::windows`] nor
+    /// [`TabViewer::allowed_in_windows`]. Only a window of the tree itself
+    /// ([`DockState::add_window`](crate::DockState::add_window)) keeps the tabs not allowed in
+    /// windows out, as it always has.
+    pub(super) fn may_join(
+        &mut self,
+        src: &TreeComponent,
+        surface: SurfaceIndex,
+        tab_viewer: &impl TabViewer<Tab = Tab>,
+    ) -> bool {
+        !self.dock_state.is_window(surface) || self.component_may_float(src, tab_viewer)
+    }
+
     /// Whether the leaf at `path`, dragged whole, may become a floating window: each of its tabs
     /// may.
     pub(super) fn node_may_float(
@@ -1048,8 +1078,10 @@ impl<Tab> DockArea<'_, Tab> {
         };
         let drag_state = state.dnd.as_mut().unwrap();
         drag_state.src_in_window = self.dock_state.is_window(src_surface);
-        drag_state.dst_in_window = !drag_state.hover.outside
-            && (self.dock_state.is_window(dst_surface) || self.is_float_dock(dst_surface));
+        // Only the tree's own windows refuse what may not float; a float of the space is joined
+        // as a dock is (see `may_join`).
+        drag_state.dst_in_window =
+            !drag_state.hover.outside && self.dock_state.is_window(dst_surface);
         let style = self.style.as_ref().unwrap();
 
         if let Some(pointer) = state.last_hover_pos {

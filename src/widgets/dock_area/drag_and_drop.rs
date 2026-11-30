@@ -161,7 +161,8 @@ pub(super) struct DragDropState {
     pub locked: Option<f64>,
     /// Whether the dragged tab comes from a floating window.
     pub src_in_window: bool,
-    /// Whether the hovered destination is in a floating window.
+    /// Whether the hovered destination is in a window of the tree (`DockState::add_window`),
+    /// which keeps out the tabs that may not float; a float of a space is joined as a dock is.
     pub dst_in_window: bool,
 }
 

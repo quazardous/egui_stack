@@ -271,8 +271,9 @@ pub struct DockDrop<'a> {
     /// The name of the dock the tab leaves, `None` for a floating window or outside a
     /// [`DockSpace`](crate::DockSpace).
     pub from: Option<&'a str>,
-    /// The name of the dock the tab enters, `None` for a floating window (a new one included) or
-    /// outside a [`DockSpace`](crate::DockSpace).
+    /// The name of the dock the tab enters, the float's own for a float of a
+    /// [`DockSpace`](crate::DockSpace) that already exists; `None` for a new floating window, a
+    /// window of the tree itself, or outside a space.
     pub to: Option<&'a str>,
 }
 
