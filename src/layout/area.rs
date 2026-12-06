@@ -33,7 +33,9 @@ pub struct LayoutStyle {
     pub sash_grab: f32,
     /// A sash at rest. By default transparent: the boundary shows on hover.
     pub sash_idle: Color32,
-    /// A sash hovered or focused.
+    /// A sash hovered or focused. It fades in from [`Self::sash_idle`] once the pointer rests on
+    /// the sash ([`egui::Style::hover_highlight`] and [`egui::Style::animation_time`]), and shows
+    /// at once while the sash is pressed or focused.
     pub sash_hovered: Color32,
     /// A sash dragged.
     pub sash_dragged: Color32,
@@ -119,6 +121,10 @@ pub struct SashPaint<'a> {
     pub axis: SeparatorAxis,
     /// Its state: hovered, focused, dragged.
     pub state: PartState,
+    /// How far its hover highlight has come in, from `0.0` (at rest) to `1.0`: it fades in once
+    /// the pointer rests on the sash, and is `1.0` at once while it is pressed, dragged or
+    /// focused (see [`egui::Ui::delayed_highlight`]).
+    pub highlight: f32,
     /// The zone it resizes.
     pub zone: &'a ZoneName,
     /// The layout's style.
@@ -164,11 +170,10 @@ pub trait LayoutPainter {
         let style = sash.style;
         let color = if sash.state.contains(PartState::DRAGGED) {
             style.sash_dragged
-        } else if sash.state.contains(PartState::HOVERED) || sash.state.contains(PartState::FOCUSED)
-        {
-            style.sash_hovered
         } else {
-            style.sash_idle
+            style
+                .sash_idle
+                .lerp_to_gamma(style.sash_hovered, sash.highlight)
         };
         painter.rect_filled(sash.rect, CornerRadius::ZERO, color);
     }
@@ -1108,6 +1113,7 @@ fn sash_ui(
                 .with(PartState::PRESSED, response.is_pointer_button_down_on())
                 .with(PartState::FOCUSED, response.has_focus())
                 .with(PartState::DRAGGED, response.dragged()),
+            highlight: crate::widgets::line_highlight(ui, &response),
             zone: &sash.zone,
             style,
         },

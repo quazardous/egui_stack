@@ -278,6 +278,41 @@ fn separator_hovered() {
     check("separator_hovered", &harness);
 }
 
+/// A scene with egui's hover delay and fade, which kittest turns off (`animation_time` 0).
+fn delayed_scene() -> Harness<'static, App> {
+    let mut harness = scene(false, OverlayType::Widgets);
+    harness.ctx.all_styles_mut(|style| {
+        style.animation_time = 0.2;
+        style.hover_highlight.delay = 0.1;
+    });
+    harness.run();
+    harness
+}
+
+/// Like egui's own resize lines, a separator lights only once the pointer rests on it: passed
+/// over, it stays as at rest, then fades in. Pressed, it lights at once.
+#[test]
+#[cfg_attr(miri, ignore = "drives a whole UI; too slow under Miri")]
+fn separator_lights_after_the_hover_delay() {
+    let mut harness = delayed_scene();
+    let at_rest = digest(&harness);
+    let left = harness.state().dock_state.main_surface()[NodeIndex(1)]
+        .rect()
+        .unwrap();
+    let on_separator = pos2(left.right() + 0.5, left.center().y);
+
+    harness.hover_at(on_separator);
+    harness.step();
+    assert_eq!(digest(&harness), at_rest, "passed over, it stays at rest");
+    harness.run();
+    assert_ne!(digest(&harness), at_rest, "rested on, it lights");
+
+    let mut harness = delayed_scene();
+    harness.drag_at(on_separator);
+    harness.step();
+    assert_ne!(digest(&harness), at_rest, "pressed, it lights at once");
+}
+
 #[test]
 #[cfg_attr(miri, ignore = "drives a whole UI; too slow under Miri")]
 fn drop_overlays() {

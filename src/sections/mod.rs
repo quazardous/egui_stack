@@ -91,6 +91,7 @@ use egui::{
     TextStyle, Ui, UiBuilder, WidgetInfo, pos2, vec2,
 };
 
+use crate::widgets::line_highlight;
 use crate::{DockPainter, Labels, PartState, SectionBandPaint, SectionBoundaryPaint, StylePainter};
 
 pub mod plan;
@@ -989,7 +990,7 @@ impl<'a> Sections<'a> {
                     let mode =
                         self.work_boundary(ui, &r, &stack, above, &mut layout, &mut response);
                     laid[above].drag = mode.or(laid[above].drag);
-                    boundaries.push((edge, y, r.id, part_state(&r)));
+                    boundaries.push((edge, y, r.id, part_state(&r), line_highlight(ui, &r)));
                 }
                 let grabbed = above.filter(|_| self.grab_titles);
                 let sense = if grabbed.is_some() {
@@ -1084,13 +1085,14 @@ impl<'a> Sections<'a> {
                 }
             }
             // Painted last: the band under a boundary would cover its ring.
-            for (rect, line, id, state) in boundaries {
+            for (rect, line, id, state, highlight) in boundaries {
                 if ui.is_rect_visible(rect) {
                     let boundary = SectionBoundaryPaint {
                         rect,
                         line,
                         id,
                         state,
+                        highlight,
                         style: ui.style(),
                     };
                     self.painter.section_boundary(ui.painter(), &boundary);

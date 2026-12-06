@@ -188,7 +188,11 @@ pub struct SeparatorStyle {
     /// Set a colour to draw it at rest too.
     pub color_idle: Color32,
 
-    /// Hovered color of the rectangle separator. By `Default` it's [`Color32::GRAY`].
+    /// Hovered color of the rectangle separator. By `Default` it's [`Color32::GRAY`]. Like the
+    /// resize lines of egui's panels and windows, it fades in from [`Self::color_idle`] once the
+    /// pointer rests on the separator ([`egui::Style::hover_highlight`] and
+    /// [`egui::Style::animation_time`]), and shows at once while the separator is pressed or
+    /// focused.
     pub color_hovered: Color32,
 
     /// Dragged color of the rectangle separator. By `Default` it's [`Color32::WHITE`].
