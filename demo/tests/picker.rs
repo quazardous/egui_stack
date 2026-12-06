@@ -1,7 +1,7 @@
 //! The inspection picker, headless: its shortcut, what it picks under the pointer (a tab, a
 //! body, a separator), the pin on a click, and the text Copy puts on the clipboard.
 
-use egui::{Key, OutputCommand, Pos2, pos2};
+use egui::{Key, OutputCommand, Pos2, accesskit::Role, pos2};
 use egui_kittest::{Harness, kittest::Queryable as _};
 use egui_stack::{NodeIndex, TabIndex};
 use egui_stack_demo::{
@@ -28,6 +28,15 @@ fn start_picking(harness: &mut Harness<'_, DemoApp>) {
     assert!(harness.state().picker.open, "the mode opens the panel");
 }
 
+/// The centre of the tab button `title`. By role: the active tab's body is a tab panel named
+/// after it too.
+fn tab(harness: &Harness<'_, DemoApp>, title: &str) -> Pos2 {
+    harness
+        .get_by_role_and_label(Role::Tab, title)
+        .rect()
+        .center()
+}
+
 fn hover(harness: &mut Harness<'_, DemoApp>, pos: Pos2) {
     harness.hover_at(pos);
     harness.run();
@@ -37,7 +46,7 @@ fn hover(harness: &mut Harness<'_, DemoApp>, pos: Pos2) {
 fn picks_a_tab_and_pins_it_on_a_click() {
     let mut harness = harness();
     start_picking(&mut harness);
-    let console = harness.get_by_label("Console").rect().center();
+    let console = tab(&harness, "Console");
     hover(&mut harness, console);
 
     let pick = harness.state().picker.hovered.clone().expect("a pick");
@@ -134,7 +143,7 @@ fn picks_a_separator() {
 fn copy_puts_the_pick_on_the_clipboard() {
     let mut harness = harness();
     start_picking(&mut harness);
-    let guide = harness.get_by_label("Guide").rect().center();
+    let guide = tab(&harness, "Guide");
     harness.drag_at(guide);
     harness.drop_at(guide);
     harness.run();
