@@ -57,6 +57,11 @@ jobs:
           command: test
           args: --all-features
 
+      # The demo package's own tests (the picker, the floats, the group bar), outside the
+      # crate's; without `record`, so the GIF recorder's wgpu is not built.
+      - name: Test the demo
+        run: cargo test -p egui_stack_demo
+
       - name: Cargo Doc
         if: ${{ matrix.os == 'ubuntu-latest' }}
         uses: actions-rs/cargo@v1
