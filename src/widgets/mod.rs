@@ -11,6 +11,7 @@ pub use dock_area::{
     AllowedSplits, DockArea, DragPayload, DraggedNode, DraggedTab, DropZone, GroupHandles, Labels,
     SpaceDrag, TabFocus,
 };
+pub(crate) use painter::line_highlight;
 pub use painter::{
     DockPainter, DraggedGroupMore, DraggedGroupPaint, DraggedGroupTab, DropButtonPaint, DropPaint,
     DropRefusal, DropTargetPaint, PartState, RestoreBandPaint, SectionBandPaint,

@@ -252,10 +252,10 @@ pub trait DockPainter {
         let state = separator.state;
         let color = if state.contains(PartState::DRAGGED) {
             style.color_dragged
-        } else if state.contains(PartState::HOVERED) || state.contains(PartState::FOCUSED) {
-            style.color_hovered
         } else {
-            style.color_idle
+            style
+                .color_idle
+                .lerp_to_gamma(style.color_hovered, separator.highlight)
         };
         painter.rect_filled(separator.rect, CornerRadius::ZERO, color);
     }
@@ -608,14 +608,15 @@ pub trait DockPainter {
                 visuals.selection.stroke,
                 StrokeKind::Inside,
             );
-        } else if state.contains(PartState::DRAGGED)
-            || state.contains(PartState::PRESSED)
-            || state.contains(PartState::HOVERED)
-        {
+        } else if boundary.highlight > 0.0 {
+            let stroke = visuals.widgets.hovered.bg_stroke;
             painter.hline(
                 boundary.rect.x_range(),
                 boundary.line,
-                visuals.widgets.hovered.bg_stroke,
+                Stroke::new(
+                    stroke.width,
+                    stroke.color.gamma_multiply(boundary.highlight),
+                ),
             );
         }
     }
@@ -865,6 +866,23 @@ impl PartState {
     }
 }
 
+/// How far the hover highlight of a separator, a sash or a section boundary has come in, from
+/// `0.0` to `1.0`: egui's delayed highlight ([`egui::Ui::delayed_highlight`]), as egui 0.38
+/// lights the resize lines of its panels and windows. While the pointer only passes over the
+/// line it stays `0.0`; resting on it, the highlight fades in after
+/// [`egui::style::DelayedHighlight::delay`]. Pressed, dragged or focused, it is `1.0` at once,
+/// and it goes out at once when the pointer leaves.
+///
+/// Call it every frame the line is shown, with the line's own response.
+pub(crate) fn line_highlight(ui: &egui::Ui, response: &egui::Response) -> f32 {
+    let active = response.is_pointer_button_down_on() || response.dragged() || response.has_focus();
+    ui.delayed_highlight(
+        response.id,
+        egui::HighlightState::new(response.hovered(), active),
+        egui::FadeOut::Instant,
+    )
+}
+
 impl std::ops::BitOr for PartState {
     type Output = Self;
 
@@ -996,6 +1014,10 @@ pub struct SeparatorPaint<'a> {
     pub axis: SeparatorAxis,
     /// Its state.
     pub state: PartState,
+    /// How far its hover highlight has come in, from `0.0` (at rest) to `1.0`: it fades in once
+    /// the pointer rests on the separator, and is `1.0` at once while it is pressed, dragged or
+    /// focused (see [`egui::Ui::delayed_highlight`]).
+    pub highlight: f32,
     /// The dock's style.
     pub style: &'a Style,
 }
@@ -1212,6 +1234,10 @@ pub struct SectionBoundaryPaint<'a> {
     /// Its state: [`PartState::HOVERED`], [`PartState::PRESSED`], [`PartState::FOCUSED`] and
     /// [`PartState::DRAGGED`].
     pub state: PartState,
+    /// How far its hover highlight has come in, from `0.0` (at rest) to `1.0`: it fades in once
+    /// the pointer rests on the boundary, and is `1.0` at once while it is pressed, dragged or
+    /// focused (see [`egui::Ui::delayed_highlight`]).
+    pub highlight: f32,
     /// The style of the [`Ui`](egui::Ui) the stack is in.
     pub style: &'a egui::Style,
 }

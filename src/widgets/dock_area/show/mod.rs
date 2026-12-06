@@ -17,6 +17,7 @@ use crate::dock_space::{NoDrop, RestoreDrop, StripDrop, dock_name, remove_empty_
 use crate::dock_state::tree::node::shares;
 use crate::layout::{Dir, ZoneName};
 use crate::tab_viewer::{DockDrop, DropVerdict, OnCloseResponse};
+use crate::widgets::line_highlight;
 use crate::{
     AllowedSplits, DockArea, DockPainter, DockRules, LinearDir, Node, NodeIndex, OverlayType,
     PartState, RestoreBandPaint, SeparatorAxis, SeparatorPaint, Style, SurfaceIndex,
@@ -1514,6 +1515,7 @@ impl<Tab> DockArea<'_, Tab> {
                     .with(PartState::PRESSED, response.is_pointer_button_down_on())
                     .with(PartState::FOCUSED, response.has_focus())
                     .with(PartState::DRAGGED, response.dragged()),
+                highlight: line_highlight(ui, &response),
                 style,
             },
         );

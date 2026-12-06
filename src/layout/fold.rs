@@ -635,6 +635,7 @@ pub(super) fn overs(
                             .with(PartState::HOVERED, response.hovered())
                             .with(PartState::PRESSED, response.is_pointer_button_down_on())
                             .with(PartState::DRAGGED, response.dragged()),
+                        highlight: crate::widgets::line_highlight(ui, &response),
                         zone: &at.name,
                         style,
                     },
