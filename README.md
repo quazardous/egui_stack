@@ -78,7 +78,7 @@ Add `egui` and `egui_stack` to your project's dependencies:
 ```toml
 [dependencies]
 egui = "0.38"
-egui_stack = "0.32"
+egui_stack = "0.33"
 ```
 
 Then proceed by setting up `egui`, following its [quick start guide](https://github.com/emilk/egui#quick-start). Once
