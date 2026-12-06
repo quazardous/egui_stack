@@ -197,6 +197,17 @@ pub struct SeparatorStyle {
 
     /// Dragged color of the rectangle separator. By `Default` it's [`Color32::WHITE`].
     pub color_dragged: Color32,
+
+    /// Whether the junction where perpendicular separators meet drags them all at once: a
+    /// grid's crossing moves its column and its row line together, and where a separator ends
+    /// on another one (a T) both move. By `Default` it's `true`. Each separator still moves on
+    /// its own past the junction.
+    pub junctions: bool,
+
+    /// How far apart, in points, two junctions can be and still drag as one: separators that
+    /// almost line up (two splits whose lines are a few points apart) take the same junction.
+    /// By `Default` it's `8.0`.
+    pub junction_merge_distance: f32,
 }
 
 /// Specifies the look and feel of tab bars.
@@ -581,6 +592,8 @@ impl Default for SeparatorStyle {
             color_idle: Color32::TRANSPARENT,
             color_hovered: Color32::GRAY,
             color_dragged: Color32::WHITE,
+            junctions: true,
+            junction_merge_distance: 8.0,
         }
     }
 }

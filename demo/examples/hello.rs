@@ -249,6 +249,17 @@ impl MyContext {
                 ui.label("Dragged color:");
                 color_edit_button_srgba(ui, &mut style.separator.color_dragged, Alpha::OnlyBlend);
                 ui.end_row();
+
+                ui.label("Junctions:");
+                ui.checkbox(&mut style.separator.junctions, "Drag crossings as one");
+                ui.end_row();
+
+                ui.label("Junction merge distance:");
+                ui.add(Slider::new(
+                    &mut style.separator.junction_merge_distance,
+                    0.0..=30.0,
+                ));
+                ui.end_row();
             });
         });
 
