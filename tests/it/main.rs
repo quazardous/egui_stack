@@ -58,6 +58,7 @@ mod roving_tab_focus;
 mod section_painting;
 mod sections;
 mod separator_accessibility;
+mod separator_junctions;
 mod separator_keys;
 mod split_strip_drops;
 mod stale_drag;

@@ -25,10 +25,12 @@ use crate::{
     utils::{expand_to_pixel, fade_dock_style, map_to_pixel},
 };
 use across::Across;
+use junction::SeparatorHandle;
 
 mod across;
 mod float_out;
 mod ghost;
+mod junction;
 mod leaf;
 mod main_surface;
 mod window_surface;
@@ -1188,6 +1190,7 @@ impl<Tab> DockArea<'_, Tab> {
         // Finally, draw separators so that their "interaction zone" is above
         // bodies (see `SeparatorStyle::extra_interact_width`).
         let fade_style = fade_style.map(|(style, _)| style);
+        let mut handles = Vec::new();
         for node_index in self.dock_state[surf_index].breadth_first_index_iter() {
             let path = NodePath {
                 surface: surf_index,
@@ -1195,9 +1198,11 @@ impl<Tab> DockArea<'_, Tab> {
             };
             for separator in separators(&self.dock_state[path]) {
                 let name = self.separator_name(path, separator, tab_viewer);
-                self.show_separator(ui, path, separator, &name, fade_style);
+                handles.extend(self.show_separator(ui, path, separator, &name, fade_style));
             }
         }
+        // Then the junctions where they meet, above them so that they take the pointer there.
+        self.show_junctions(ui, surf_index, &handles, fade_style);
     }
 
     fn allocate_area_for_root_node(&mut self, ui: &mut Ui, surface: SurfaceIndex) -> Rect {
@@ -1363,7 +1368,8 @@ impl<Tab> DockArea<'_, Tab> {
         }
     }
 
-    /// Shows a separator of the container at `path`, named `label`.
+    /// Shows a separator of the container at `path`, named `label`; says where it is, for its
+    /// junctions, unless it takes no input.
     fn show_separator(
         &mut self,
         ui: &mut Ui,
@@ -1371,14 +1377,14 @@ impl<Tab> DockArea<'_, Tab> {
         separator_of: SeparatorOf,
         label: &str,
         fade_style: Option<&Style>,
-    ) {
+    ) -> Option<SeparatorHandle> {
         let tree = &self.dock_state[path.surface];
         // If either of the children is collapsed, we don't want the user to interact with the separator
         if let (Node::Linear(linear), SeparatorOf::Linear(index)) = (&tree[path.node], separator_of)
         {
             let pair = [linear.children()[index], linear.children()[index + 1]];
             if linear.dir == LinearDir::Vertical && pair.iter().any(|&c| tree[c].is_collapsed()) {
-                return;
+                return None;
             }
         }
 
@@ -1388,21 +1394,7 @@ impl<Tab> DockArea<'_, Tab> {
 
         // The separator stands after the share `index`, moving it and the next one.
         let (horizontal, rect, shares, index) =
-            match (&mut self.dock_state[path.surface][path.node], separator_of) {
-                (Node::Linear(linear), SeparatorOf::Linear(index)) => (
-                    linear.dir == LinearDir::Horizontal,
-                    linear.rect,
-                    &mut linear.shares,
-                    index,
-                ),
-                (Node::Grid(grid), SeparatorOf::Column(index)) => {
-                    (true, grid.rect, &mut grid.col_shares, index)
-                }
-                (Node::Grid(grid), SeparatorOf::Row(index)) => {
-                    (false, grid.rect, &mut grid.row_shares, index)
-                }
-                _ => unreachable!("a separator of this container"),
-            };
+            separator_shares(&mut self.dock_state[path.surface][path.node], separator_of);
         let dim = |v: Vec2| if horizontal { v.x } else { v.y };
         let along = |r: Rect| {
             if horizontal {
@@ -1602,12 +1594,43 @@ impl<Tab> DockArea<'_, Tab> {
                 }
             }
         });
+        Some(SeparatorHandle {
+            path,
+            of: separator_of,
+            vertical: horizontal,
+            rect: separator,
+            interact: interact_rect,
+        })
+    }
+}
+
+/// Where the separator `of` of `node` stands: whether its node lays out across (so the line
+/// runs up and down and moves sideways), the node's rect, the shares it moves and the index of
+/// the share it stands after.
+fn separator_shares<Tab>(
+    node: &mut Node<Tab>,
+    of: SeparatorOf,
+) -> (bool, Rect, &mut Vec<f32>, usize) {
+    match (node, of) {
+        (Node::Linear(linear), SeparatorOf::Linear(index)) => (
+            linear.dir == LinearDir::Horizontal,
+            linear.rect,
+            &mut linear.shares,
+            index,
+        ),
+        (Node::Grid(grid), SeparatorOf::Column(index)) => {
+            (true, grid.rect, &mut grid.col_shares, index)
+        }
+        (Node::Grid(grid), SeparatorOf::Row(index)) => {
+            (false, grid.rect, &mut grid.row_shares, index)
+        }
+        _ => unreachable!("a separator of this container"),
     }
 }
 
 /// A separator of a container: the one after the child `index` of a linear node, or the line
 /// after the column or the row `index` of a grid.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 enum SeparatorOf {
     Linear(usize),
     Column(usize),
