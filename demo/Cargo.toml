@@ -8,9 +8,9 @@ license = "MIT"
 publish = false
 
 [dependencies]
-egui = { version = "0.37", default-features = false }
+egui = { version = "0.38", default-features = false }
 egui_stack = { path = "..", features = ["serde"] }
-eframe = { version = "0.37", default-features = false, features = [
+eframe = { version = "0.38", default-features = false, features = [
     "default",
     "default_fonts",
     "glow",
@@ -20,7 +20,7 @@ serde_json = "1"
 # The GIF recorder's (tests/record_gif.rs), behind the `record` feature so
 # wgpu is not built with every test run (#178): enabled, Cargo would unify
 # `egui_kittest/wgpu` into the library's tests too in a workspace build.
-egui_kittest = { version = "0.37", features = ["wgpu"], optional = true }
+egui_kittest = { version = "0.38", features = ["wgpu"], optional = true }
 gif = { version = "0.14", optional = true }
 image = { version = "0.25", default-features = false, optional = true }
 
@@ -34,7 +34,7 @@ wasm-bindgen = "=0.2.129"
 wasm-bindgen-futures = "0.4"
 
 [dev-dependencies]
-egui_kittest = "0.37"
+egui_kittest = "0.38"
 
 [[test]]
 name = "record_gif"
