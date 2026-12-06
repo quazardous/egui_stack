@@ -32,8 +32,8 @@ clip [[0.0 0.0] - [300.0 120.0]]
   Rect(RectShape { rect: [[240.0 9.0] - [262.0 31.0]], corner_radius: CornerRadius { nw: 6, ne: 6, sw: 6, se: 6 }, fill: #00_00_00_00, stroke: Stroke { width: 1.0, color: #C0_DE_FF_FF }, stroke_kind: Inside, round_to_pixels: None, blur_width: 0.0, brush: None, angle: 0.0 })
 clip [[0.0 0.0] - [300.0 120.0]]
   Vec
-    Rect(RectShape { rect: [[119.0 18.0] - [244.9 110.0]], corner_radius: CornerRadius { nw: 6, ne: 6, sw: 6, se: 6 }, fill: #00_00_00_60, stroke: Stroke { width: 0.0, color: #00_00_00_00 }, stroke_kind: Outside, round_to_pixels: None, blur_width: 8.0, brush: None, angle: 0.0 })
-    Rect(RectShape { rect: [[113.0 8.0] - [238.9 100.0]], corner_radius: CornerRadius { nw: 6, ne: 6, sw: 6, se: 6 }, fill: #1B_1B_1B_FF, stroke: Stroke { width: 1.0, color: #3C_3C_3C_FF }, stroke_kind: Inside, round_to_pixels: None, blur_width: 0.0, brush: None, angle: 0.0 })
+    Rect(RectShape { rect: [[119.0 18.0] - [244.9 112.0]], corner_radius: CornerRadius { nw: 6, ne: 6, sw: 6, se: 6 }, fill: #00_00_00_60, stroke: Stroke { width: 0.0, color: #00_00_00_00 }, stroke_kind: Outside, round_to_pixels: None, blur_width: 8.0, brush: None, angle: 0.0 })
+    Rect(RectShape { rect: [[113.0 8.0] - [238.9 102.0]], corner_radius: CornerRadius { nw: 6, ne: 6, sw: 6, se: 6 }, fill: #1B_1B_1B_FF, stroke: Stroke { width: 1.0, color: #3C_3C_3C_FF }, stroke_kind: Inside, round_to_pixels: None, blur_width: 0.0, brush: None, angle: 0.0 })
 clip [[0.0 0.0] - [300.0 120.0]]
   Rect(RectShape { rect: [[127.0 22.0] - [137.0 32.0]], corner_radius: CornerRadius { nw: 0, ne: 0, sw: 0, se: 0 }, fill: #D7_D7_D7_FF, stroke: Stroke { width: 0.0, color: #00_00_00_00 }, stroke_kind: Outside, round_to_pixels: None, blur_width: 0.0, brush: None, angle: 0.0 })
 clip [[0.0 0.0] - [300.0 120.0]]
@@ -41,10 +41,10 @@ clip [[0.0 0.0] - [300.0 120.0]]
 clip [[0.0 0.0] - [300.0 120.0]]
   Text "Ctrl+S" at [178.7 19.5] size [35.2 15.0] fallback #54_54_54_99 override None opacity 1.0
 clip [[0.0 0.0] - [300.0 120.0]]
-  Rect(RectShape { rect: [[127.0 49.0] - [137.0 59.0]], corner_radius: CornerRadius { nw: 0, ne: 0, sw: 0, se: 0 }, fill: #D7_D7_D7_FF, stroke: Stroke { width: 0.0, color: #00_00_00_00 }, stroke_kind: Outside, round_to_pixels: None, blur_width: 0.0, brush: None, angle: 0.0 })
+  Rect(RectShape { rect: [[127.0 50.0] - [137.0 60.0]], corner_radius: CornerRadius { nw: 0, ne: 0, sw: 0, se: 0 }, fill: #D7_D7_D7_FF, stroke: Stroke { width: 0.0, color: #00_00_00_00 }, stroke_kind: Outside, round_to_pixels: None, blur_width: 0.0, brush: None, angle: 0.0 })
 clip [[0.0 0.0] - [300.0 120.0]]
-  Text "Print" at [144.0 46.5] size [28.1 15.0] fallback #D7_D7_D7_FF override None opacity 1.0
+  Text "Print" at [144.0 47.5] size [28.1 15.0] fallback #D7_D7_D7_FF override None opacity 1.0
 clip [[0.0 0.0] - [300.0 120.0]]
-  Text "Wrap" at [144.0 73.5] size [30.9 15.0] fallback #D7_D7_D7_FF override None opacity 1.0
+  Text "Wrap" at [144.0 75.5] size [30.9 15.0] fallback #D7_D7_D7_FF override None opacity 1.0
 clip [[0.0 0.0] - [300.0 120.0]]
-  Path(PathShape { points: [[219.1 81.4], [222.1 84.0], [226.6 78.0]], closed: false, fill: #00_00_00_00, stroke: PathStroke { width: 1.5, color: Solid(#D7_D7_D7_FF), kind: Middle } })
+  Path(PathShape { points: [[219.1 83.4], [222.1 86.0], [226.6 80.0]], closed: false, fill: #00_00_00_00, stroke: PathStroke { width: 1.5, color: Solid(#D7_D7_D7_FF), kind: Middle } })

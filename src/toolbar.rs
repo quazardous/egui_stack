@@ -164,7 +164,7 @@ impl ToolIcon<'_> {
                 if let Ok(TexturePoll::Ready { texture }) =
                     image.load_for_size(painter.ctx(), rect.size())
                 {
-                    let mut options = image.image_options().clone();
+                    let mut options = *image.image_options();
                     if !enabled {
                         options.tint = options.tint.gamma_multiply(0.4);
                     }

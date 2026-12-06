@@ -97,12 +97,38 @@ pub(super) fn fade_visuals(visuals: &mut Visuals, factor: f32) {
     visuals.hyperlink_color = visuals.hyperlink_color.linear_multiply(factor);
     visuals.faint_bg_color = visuals.faint_bg_color.linear_multiply(factor);
     visuals.extreme_bg_color = visuals.extreme_bg_color.linear_multiply(factor);
-    visuals.code_bg_color = visuals.code_bg_color.linear_multiply(factor);
+    visuals.code.bg_color = visuals.code.bg_color.linear_multiply(factor);
+    visuals.code.stroke.color = visuals.code.stroke.color.linear_multiply(factor);
+    fade_option(&mut visuals.code.text_color, factor);
     visuals.warn_fg_color = visuals.warn_fg_color.linear_multiply(factor);
     visuals.error_fg_color = visuals.error_fg_color.linear_multiply(factor);
     visuals.window_fill = visuals.window_fill.linear_multiply(factor);
     visuals.panel_fill = visuals.window_fill.linear_multiply(factor);
     fade_widgets(&mut visuals.widgets, factor);
+    fade_option(&mut visuals.grid.stripe_fill, factor);
+    let table = &mut visuals.table;
+    fade_option(&mut table.stripe_fill, factor);
+    table.header_fill = table.header_fill.linear_multiply(factor);
+    fade_option(&mut table.hovered_row_fill, factor);
+    fade_option(&mut table.selected_row_fill, factor);
+    for stroke in [
+        &mut table.outer_stroke,
+        &mut table.header_stroke,
+        &mut table.row_stroke,
+        &mut table.column_stroke,
+    ] {
+        stroke.color = stroke.color.linear_multiply(factor);
+    }
+    if let Some(stroke) = &mut table.resize_stroke {
+        stroke.color = stroke.color.linear_multiply(factor);
+    }
+}
+
+/// Fades a colour that falls back to one of `Visuals`' own when `None`, faded with them.
+fn fade_option(color: &mut Option<egui::Color32>, factor: f32) {
+    if let Some(color) = color {
+        *color = color.linear_multiply(factor);
+    }
 }
 
 fn fade_widgets(widgets: &mut Widgets, factor: f32) {

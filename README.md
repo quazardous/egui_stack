@@ -4,7 +4,7 @@
 [![crates.io](https://img.shields.io/crates/v/egui_stack.svg)](https://crates.io/crates/egui_stack)
 [![docs.rs](https://img.shields.io/docsrs/egui_stack)](https://docs.rs/egui_stack)
 [![live demo](https://img.shields.io/badge/demo-live-brightgreen?logo=webassembly)](https://quazardous.github.io/egui_stack/)
-[![egui_version](https://img.shields.io/badge/egui-0.37-blue)](https://github.com/emilk/egui)
+[![egui_version](https://img.shields.io/badge/egui-0.38-blue)](https://github.com/emilk/egui)
 
 `egui_stack` is a docking and window-layout system for `egui`: a window's whole space as a tree of zones (side
 areas, a centre, toolbars), tabs in splits, rows, columns and grids inside them, folding and collapsing zones, floating
@@ -77,7 +77,7 @@ Add `egui` and `egui_stack` to your project's dependencies:
 
 ```toml
 [dependencies]
-egui = "0.37"
+egui = "0.38"
 egui_stack = "0.32"
 ```
 
@@ -121,6 +121,6 @@ application's panel management (stackable sections, toolbars). See [NOTICE](NOTI
 What differs from `egui_dock`:
 
 - The crate is `egui_stack`; `use egui_dock::` becomes `use egui_stack::`.
-- egui 0.37.
+- egui 0.38.
 - No particular policy on AI-assisted contributions: they are reviewed like any other, under the same rules (see
   [CONTRIBUTING.md](CONTRIBUTING.md)).
