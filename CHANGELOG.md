@@ -1,5 +1,16 @@
 # egui_stack changelog
 
+## egui_stack 0.33.0 - 2026-12-06
+
+### Breaking changes
+
+- egui_stack requires egui 0.38. The fading of a window being dragged over a dock now also fades the colours egui 0.38 adds to `Visuals` (inline code, striped grids, tables). Migration: bump `egui` (and `eframe`, `egui_kittest`) to 0.38 together with egui_stack; nothing changes in code using egui_stack's own API.
+- Where perpendicular separators meet, dragging the junction moves them all at once: a grid's crossing moves its column and its row line, and where a separator ends on another one (a T) both move, each along its own axis and within its own bounds; a double click on a junction evens them all. Separators that almost line up, closer than `SeparatorStyle::junction_merge_distance` (8 points by default), share one junction. `SeparatorStyle::junctions` (`true` by default) turns it off. Junctions are a pointer gesture: they take no keyboard focus, and the keyboard still moves each separator on its own. Ported from egui_dock's junction dragging (egui_dock pull request #338), for egui_stack's linear nodes of any number of children and its grids. Migration: a `SeparatorStyle` written as a struct literal adds `junctions` and `junction_merge_distance`, or ends with `..Default::default()`.
+
+### Added
+
+- Separators, the sashes of a layout and the boundaries of a section stack light up like the resize lines of egui 0.38's panels and windows: passing the pointer over one no longer flashes it; the hover colour fades in once the pointer rests on it, following egui's `Style::hover_highlight` and `Style::animation_time`, and shows at once while it is pressed, dragged or focused. `SeparatorPaint`, `SashPaint` and `SectionBoundaryPaint` have a new field, `highlight`, from `0.0` to `1.0`, for a custom painter to fade in the same way.
+
 ## egui_stack 0.32.1 - 2026-11-30
 
 ### Fixed
